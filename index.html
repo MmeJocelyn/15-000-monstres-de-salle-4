@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Livre de Monstres — Flipbook Interactif</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #5b46e8;
+      --primary-hover: #4733d1;
+      --accent: #ff7a59;
+      --text: #1e2433;
+      --muted: #647087;
+      --border: #dfe4f0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+
+    header {
+      text-align: center;
+      max-width: 960px;
+      width: 100%;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 16px;
+      width: 100%;
+      max-width: 960px;
+    }
+
+    button, select {
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--primary);
+    }
+
+    .btn-shuffle {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-shuffle:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-reset {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .btn-reset:hover {
+      opacity: 0.92;
+    }
+
+    .flipbook-wrapper {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(24, 34, 68, 0.08);
+      padding: 14px;
+      width: 100%;
+      max-width: 1050px;
+    }
+
+    .panels-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #fafafa;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .panel-header {
+      width: 100%;
+      background: #eef1fa;
+      padding: 6px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-btn {
+      padding: 4px 10px;
+      font-size: 0.9rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+    }
+
+    .nav-btn:hover {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .canvas-container {
+      width: 100%;
+      aspect-ratio: 0.62 / 1;
+      cursor: pointer;
+      position: relative;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .sentence-box {
+      margin-top: 14px;
+      padding: 14px 18px;
+      background: #f0f3ff;
+      border-radius: 12px;
+      border-left: 5px solid var(--primary);
+      text-align: center;
+      font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    .sentence-box span.part-1 { color: #3b28cc; }
+    .sentence-box span.part-2 { color: #0f766e; }
+    .sentence-box span.part-3 { color: #b45309; }
+
+    .badge-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 720px) {
+      .flipbook-wrapper {
+        padding: 8px;
+      }
+      .panels-grid {
+        gap: 3px;
+      }
+      .panel-header {
+        padding: 4px;
+        font-size: 0.7rem;
+      }
+      .nav-btn {
+        padding: 3px 7px;
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>👾 Notre Livre de Monstres 👾</h1>
+    <p class="subtitle">Clique sur la tête, le corps ou la queue pour mélanger les créatures de la classe !</p>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn-shuffle" id="shuffleBtn">🎲 Mélanger au hasard</button>
+    <select id="monsterSelect" aria-label="Choisir un monstre complet">
+      <option value="">— Voir un monstre original —</option>
+    </select>
+    <button class="btn-reset" id="alignBtn">✨ Réaligner le monstre</button>
+  </div>
+
+  <main class="flipbook-wrapper">
+    <div class="panels-grid">
+      <!-- Tête (Gauche) -->
+      <section class="panel">
+        <div class="panel-header">
+          <button class="nav-btn" data-part="0" data-dir="-1" title="Tête précédente">◀</button>
+          <span>1. Tête (<span id="idx-0">1</span>/26)</span>
+          <button class="nav-btn" data-part="0" data-dir="1" title="Tête suivante">▶</button>
+        </div>
+        <div class="canvas-container" data-part="0" title="Cliquer pour changer la tête">
+          <canvas id="canvas-0"></canvas>
+        </div>
+      </section>
+
+      <!-- Corps (Milieu) -->
+      <section class="panel">
+        <div class="panel-header">
+          <button class="nav-btn" data-part="1" data-dir="-1" title="Corps précédent">◀</button>
+          <span>2. Corps (<span id="idx-1">1</span>/26)</span>
+          <button class="nav-btn" data-part="1" data-dir="1" title="Corps suivant">▶</button>
+        </div>
+        <div class="canvas-container" data-part="1" title="Cliquer pour changer le corps">
+          <canvas id="canvas-1"></canvas>
+        </div>
+      </section>
+
+      <!-- Queue (Droite) -->
+      <section class="panel">
+        <div class="panel-header">
+          <button class="nav-btn" data-part="2" data-dir="-1" title="Queue précédente">◀</button>
+          <span>3. Queue (<span id="idx-2">1</span>/26)</span>
+          <button class="nav-btn" data-part="2" data-dir="1" title="Queue suivante">▶</button>
+        </div>
+        <div class="canvas-container" data-part="2" title="Cliquer pour changer la queue">
+          <canvas id="canvas-2"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <div class="sentence-box" id="sentenceBox">
+      <span class="part-1" id="text-0"></span>
+      <span class="part-2" id="text-1"></span>
+      <span class="part-3" id="text-2"></span>
+    </div>
+
+    <div class="badge-row">
+      <span id="comboStatus">Monstre original #1</span>
+    </div>
+  </main>
+
+  <script>
+    // Données anonymes des 26 monstres (fichiers images/2.jpg à images/27.jpg)
+    const monsters = [
+      { file: "images/2.jpg",  p1: "Ce monstre très mignon", p2: "fait beaucoup de désastres", p3: "et aime faire « des bonbons ou un sort »." },
+      { file: "images/3.jpg",  p1: "Cette créature", p2: "aime manger les enfants", p3: "et peut te voir." },
+      { file: "images/4.jpg",  p1: "Ce désordre fondu", p2: "te regarde toujours", p3: "et aime le PFK." },
+      { file: "images/5.jpg",  p1: "Ce beau monstre", p2: "aime les fêtes", p3: "et veut aller à ta fête." },
+      { file: "images/6.jpg",  p1: "Ce marteau fantôme", p2: "veut écraser", p3: "des choses." },
+      { file: "images/7.jpg",  p1: "Cette créature mythique", p2: "vole comme un papillon", p3: "et transporte des arcs-en-ciel." },
+      { file: "images/8.jpg",  p1: "Ce monstre nuageux", p2: "veut être ton ami", p3: "et te donner un câlin parce qu'il veut." },
+      { file: "images/9.jpg",  p1: "Ce monstre bizarre", p2: "est un distributeur automatique qui vend de la crème solaire et des Rice Krispies,", p3: "et sa tête est bleue, violette et orange." },
+      { file: "images/10.jpg", p1: "Cette petite chauve-souris", p2: "aime les câlins", p3: "et veut être ton amie pour toujours." },
+      { file: "images/11.jpg", p1: "Ce beau monstre est comme une fleur-abeille,", p2: "ressemble à un gâteau au fromage", p3: "et fais attention à sa queue." },
+      { file: "images/12.jpg", p1: "Cette bête électrique", p2: "veut te faire peur", p3: "et t'étourdir." },
+      { file: "images/13.jpg", p1: "Ce monstre", p2: "adore les maths mais", p3: "il déteste les personnes." },
+      { file: "images/14.jpg", p1: "Ce lézard paresseux", p2: "n'aime pas quand tu lis", p3: "et ne dort jamais." },
+      { file: "images/15.jpg", p1: "Cette belle créature", p2: "est très créative", p3: "et veut jouer avec toi." },
+      { file: "images/16.jpg", p1: "Ce monstre terrifiant", p2: "peut toujours te voir", p3: "et n'aime pas le soleil." },
+      { file: "images/17.jpg", p1: "Ce beau monstre", p2: "a des pouvoirs", p3: "et t'aime.", rotated: true },
+      { file: "images/18.jpg", p1: "Ce monstre intelligent", p2: "va aller à l'école pour toi", p3: "et il fait tes devoirs." },
+      { file: "images/19.jpg", p1: "Ce monstre effrayant", p2: "ne dort jamais", p3: "et chasse les humains la nuit." },
+      { file: "images/20.jpg", p1: "Cette créature spatiale", p2: "aime les étincelles", p3: "et les trous noirs." },
+      { file: "images/21.jpg", p1: "Ce dragon vicieux", p2: "n'aime pas les autres dragons", p3: "et mange de la viande." },
+      { file: "images/22.jpg", p1: "Cette créature pointue", p2: "aime voler beaucoup", p3: "et veut vous espionner." },
+      { file: "images/23.jpg", p1: "Ce terrible effroi", p2: "aime voler sous la lune", p3: "et peut tout voir." },
+      { file: "images/24.jpg", p1: "Cet esprit veut te manger", p2: "elle n'aime pas le soleil", p3: "et elle est très loin de la Terre." },
+      { file: "images/25.jpg", p1: "Le monstre aux yeux", p2: "aime manger les humains", p3: "et il est sous ton lit." },
+      { file: "images/26.jpg", p1: "Ce monstre", p2: "a zéro patte", p3: "et aime manger du McDonald's." },
+      { file: "images/27.jpg", p1: "Ce monstre gourmand", p2: "aime manger les personnes", p3: "et jouer de la musique." }
+    ];
+
+    const state = [0, 0, 0];
+    const imageCache = new Array(monsters.length).fill(null);
+
+    const selectEl = document.getElementById("monsterSelect");
+    monsters.forEach((m, i) => {
+      const opt = document.createElement("option");
+      opt.value = i;
+      opt.textContent = `Monstre #${i + 1} — « ${m.p1}... »`;
+      selectEl.appendChild(opt);
+    });
+
+    function loadMonsterImage(index) {
+      return new Promise((resolve) => {
+        if (imageCache[index]) {
+          resolve(imageCache[index]);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          // Si l'image #17 est verticale, on la redresse à l'horizontale sur un canvas temporaire
+          if (monsters[index].rotated && img.height > img.width) {
+            const off = document.createElement("canvas");
+            off.width = img.height;
+            off.height = img.width;
+            const octx = off.getContext("2d");
+            octx.translate(0, off.height);
+            octx.rotate(-Math.PI / 2);
+            octx.drawImage(img, 0, 0);
+            imageCache[index] = off;
+            resolve(off);
+          } else {
+            imageCache[index] = img;
+            resolve(img);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = monsters[index].file;
+      });
+    }
+
+    async function renderPart(partIndex) {
+      const monsterIdx = state[partIndex];
+      const monster = monsters[monsterIdx];
+      const canvas = document.getElementById(`canvas-${partIndex}`);
+      const ctx = canvas.getContext("2d");
+
+      document.getElementById(`idx-${partIndex}`).textContent = monsterIdx + 1;
+      document.getElementById(`text-${partIndex}`).textContent =
+        partIndex === 0 ? monster.p1 : partIndex === 1 ? monster.p2 : monster.p3;
+
+      const source = await loadMonsterImage(monsterIdx);
+      if (!source) return;
+
+      // Découpe en 3 tiers horizontaux + rogne les 6% du bas pour masquer les signatures manuscrites
+      const sliceW = source.width / 3;
+      const cropBottom = source.height * 0.94;
+      const sx = partIndex * sliceW;
+
+      canvas.width = Math.round(sliceW);
+      canvas.height = Math.round(cropBottom);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(
+        source,
+        sx, 0, sliceW, cropBottom,
+        0, 0, canvas.width, canvas.height
+      );
+    }
+
+    async function renderAll() {
+      await Promise.all([renderPart(0), renderPart(1), renderPart(2)]);
+      const statusEl = document.getElementById("comboStatus");
+      if (state[0] === state[1] && state[1] === state[2]) {
+        statusEl.textContent = `✨ Monstre original #${state[0] + 1}`;
+        selectEl.value = String(state[0]);
+      } else {
+        statusEl.textContent = `🎨 Mélange : Tête #${state[0] + 1} + Corps #${state[1] + 1} + Queue #${state[2] + 1}`;
+        selectEl.value = "";
+      }
+    }
+
+    function stepPart(partIndex, dir) {
+      const len = monsters.length;
+      state[partIndex] = (state[partIndex] + dir + len) % len;
+      renderAll();
+    }
+
+    // Boutons flèches
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        stepPart(Number(btn.dataset.part), Number(btn.dataset.dir));
+      });
+    });
+
+    // Clic directement sur le dessin pour avancer
+    document.querySelectorAll(".canvas-container").forEach((box) => {
+      box.addEventListener("click", () => {
+        stepPart(Number(box.dataset.part), 1);
+      });
+    });
+
+    // Mélanger au hasard (en évitant de tomber sur 3 identiques)
+    document.getElementById("shuffleBtn").addEventListener("click", () => {
+      const len = monsters.length;
+      state[0] = Math.floor(Math.random() * len);
+      state[1] = Math.floor(Math.random() * len);
+      state[2] = Math.floor(Math.random() * len);
+      if (state[0] === state[1] && state[1] === state[2]) {
+        state[1] = (state[1] + 1) % len;
+      }
+      renderAll();
+    });
+
+    // Choisir un monstre complet dans la liste déroulante
+    selectEl.addEventListener("change", (e) => {
+      if (e.target.value === "") return;
+      const idx = Number(e.target.value);
+      state[0] = idx;
+      state[1] = idx;
+      state[2] = idx;
+      renderAll();
+    });
+
+    // Réaligner sur le monstre de la tête actuelle
+    document.getElementById("alignBtn").addEventListener("click", () => {
+      state[1] = state[0];
+      state[2] = state[0];
+      renderAll();
+    });
+
+    // Initialisation
+    renderAll();
+  </script>
+</body>
+</html>
